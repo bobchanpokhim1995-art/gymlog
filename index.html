@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GymLog">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="GymLog 純離線 iOS 深色 OLED 單手健身紀錄、一鍵智能課表與三合一運動計時器 PWA">
+  <title>GymLog 健身紀錄</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="icon" type="image/png" sizes="180x180" href="./icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- 螢幕邊緣柔和閃光提示（靜音模式可用） -->
+  <div id="edge-flash" class="edge-flash" aria-hidden="true"></div>
+
+  <!-- 頂部固定導覽列 -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-area">
+        <h1 class="brand-title">GymLog</h1>
+        <span id="session-clock-pill" class="session-clock-pill tabular hidden">
+          <span class="live-dot"></span>
+          <span id="session-clock-text">00:00</span>
+        </span>
+      </div>
+      <div class="header-actions">
+        <button id="wakelock-header-btn" class="icon-pill-btn" type="button" aria-label="防鎖屏開關" title="防鎖屏">
+          <span>☀︎</span>
+          <span id="wakelock-header-label">防鎖屏</span>
+        </button>
+        <button id="timer-drawer-toggle" class="icon-pill-btn" type="button" aria-label="開啟三合一計時器">
+          <span>⏱</span>
+          <span id="timer-header-label" class="tabular">計時</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 頂部獨立三合一計時器抽屜（碼錶 / 倒數 / HIIT 間歇） -->
+  <section id="timer-drawer" class="timer-drawer" aria-label="三合一運動計時器">
+    <div class="timer-drawer-inner">
+      <div class="segmented-control" role="tablist">
+        <button id="timer-tab-stopwatch" class="seg-btn active" type="button" data-timer-mode="stopwatch">碼錶 (Lap)</button>
+        <button id="timer-tab-countdown" class="seg-btn" type="button" data-timer-mode="countdown">倒數</button>
+        <button id="timer-tab-hiit" class="seg-btn" type="button" data-timer-mode="hiit">HIIT 間歇</button>
+      </div>
+
+      <div id="timer-display-box" class="timer-display-box">
+        <div id="hiit-status-badge" class="hiit-status-badge hidden">準備開始</div>
+        <div id="timer-big-digits" class="timer-big-digits tabular">00:00.0</div>
+        <div id="timer-sub-meta" class="timer-sub-meta">不搶背景音樂・結束時提示音＋螢幕閃光</div>
+      </div>
+
+      <!-- 倒數快捷預設 -->
+      <div id="countdown-presets" class="preset-chip-row hidden">
+        <button class="preset-chip" type="button" data-cd-sec="30">30s</button>
+        <button class="preset-chip" type="button" data-cd-sec="45">45s</button>
+        <button class="preset-chip active" type="button" data-cd-sec="60">60s</button>
+        <button class="preset-chip" type="button" data-cd-sec="180">3m</button>
+        <button class="preset-chip" type="button" data-cd-sec="1200">20m</button>
+        <button class="preset-chip" type="button" data-cd-sec="1800">30m</button>
+      </div>
+
+      <!-- HIIT 間歇參數 -->
+      <div id="hiit-config-grid" class="hiit-config-grid hidden">
+        <div class="hiit-cfg-card">
+          <div class="hiit-cfg-label">衝刺 (綠)</div>
+          <div class="hiit-cfg-controls">
+            <button class="mini-step-btn" type="button" data-hiit-adj="sprint" data-delta="-5">−</button>
+            <span id="hiit-sprint-val" class="hiit-cfg-val tabular">30s</span>
+            <button class="mini-step-btn" type="button" data-hiit-adj="sprint" data-delta="5">+</button>
+          </div>
+        </div>
+        <div class="hiit-cfg-card">
+          <div class="hiit-cfg-label">休息 (橙)</div>
+          <div class="hiit-cfg-controls">
+            <button class="mini-step-btn" type="button" data-hiit-adj="rest" data-delta="-5">−</button>
+            <span id="hiit-rest-val" class="hiit-cfg-val tabular">15s</span>
+            <button class="mini-step-btn" type="button" data-hiit-adj="rest" data-delta="5">+</button>
+          </div>
+        </div>
+        <div class="hiit-cfg-card">
+          <div class="hiit-cfg-label">回合</div>
+          <div class="hiit-cfg-controls">
+            <button class="mini-step-btn" type="button" data-hiit-adj="rounds" data-delta="-1">−</button>
+            <span id="hiit-rounds-val" class="hiit-cfg-val tabular">8</span>
+            <button class="mini-step-btn" type="button" data-hiit-adj="rounds" data-delta="1">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="timer-btn-row">
+        <button id="timer-primary-btn" class="btn btn-primary" type="button">開始</button>
+        <button id="timer-secondary-btn" class="btn btn-secondary" type="button">重設</button>
+      </div>
+
+      <div id="lap-list" class="lap-list hidden"></div>
+    </div>
+  </section>
+
+  <!-- 主要內容區 -->
+  <main class="app-main">
+    <!-- ==================== 分頁 1：智能課表 Planner ==================== -->
+    <section id="view-planner" class="view-panel active" aria-label="一鍵智能課表">
+      <!-- 恢復度與今日推薦 -->
+      <div id="recommendation-banner" class="recommendation-banner"></div>
+
+      <!-- 課表條件設定 -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="section-title">一鍵智能 Gym Planner</h2>
+            <p class="section-subtitle">純本地演算法：先複合（4組・120s）後孤立（3組・60–90s）</p>
+          </div>
+        </div>
+
+        <div id="split-pills" class="pill-grid">
+          <button class="select-pill active" type="button" data-split="push">推日</button>
+          <button class="select-pill" type="button" data-split="pull">拉日</button>
+          <button class="select-pill" type="button" data-split="legs">腿臀日</button>
+          <button class="select-pill" type="button" data-split="upper">上肢</button>
+          <button class="select-pill" type="button" data-split="full">全身</button>
+          <button class="select-pill" type="button" data-split="custom">自選部位</button>
+        </div>
+
+        <!-- 自選 1–2 個部位 -->
+        <div id="custom-muscles-wrap" class="custom-muscles-wrap hidden">
+          <div class="custom-muscles-hint">選擇 1 至 2 個目標部位：</div>
+          <div id="custom-muscles-grid" class="custom-muscles-grid">
+            <button class="select-pill active" type="button" data-cmuscle="胸">胸</button>
+            <button class="select-pill" type="button" data-cmuscle="背">背</button>
+            <button class="select-pill" type="button" data-cmuscle="腿">腿</button>
+            <button class="select-pill" type="button" data-cmuscle="臀">臀</button>
+            <button class="select-pill" type="button" data-cmuscle="肩">肩</button>
+            <button class="select-pill" type="button" data-cmuscle="手臂">手臂</button>
+          </div>
+        </div>
+
+        <div id="duration-pills" class="pill-grid">
+          <button class="select-pill" type="button" data-duration="30">30 分鐘</button>
+          <button class="select-pill active" type="button" data-duration="45">45 分鐘</button>
+          <button class="select-pill" type="button" data-duration="60">60 分鐘</button>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">核心收尾</div>
+            <div class="toggle-desc">最後加入 1 個核心動作（3 組）</div>
+          </div>
+          <button id="toggle-finisher-core" class="ios-switch" type="button" role="switch" aria-checked="false" aria-label="核心收尾開關">
+            <span class="ios-switch-track"><span class="ios-switch-thumb"></span></span>
+          </button>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">有氧斜坡步行</div>
+            <div class="toggle-desc">最後加入斜坡跑步機快走（12% 坡度）</div>
+          </div>
+          <button id="toggle-finisher-cardio" class="ios-switch" type="button" role="switch" aria-checked="false" aria-label="有氧斜坡步行開關">
+            <span class="ios-switch-track"><span class="ios-switch-thumb"></span></span>
+          </button>
+        </div>
+
+        <button id="generate-plan-btn" class="btn btn-secondary btn-block" type="button" style="margin-top: 10px;">
+          ✨ 重新生成課表
+        </button>
+      </div>
+
+      <!-- 預覽動作清單 -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="plan-preview-title" class="section-title">今日課表預覽</h2>
+            <p id="plan-preview-subtitle" class="section-subtitle"></p>
+          </div>
+        </div>
+
+        <div id="plan-preview-list"></div>
+
+        <div class="planner-cta-row">
+          <button id="start-plan-btn" class="btn btn-primary" type="button">開始今日課表</button>
+          <button id="save-template-btn" class="btn btn-secondary" type="button">存模板</button>
+        </div>
+      </div>
+
+      <!-- 已儲存常用模板 -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="section-title">常用模板</h2>
+            <p class="section-subtitle">一鍵套用已儲存嘅個人課表</p>
+          </div>
+        </div>
+        <div id="templates-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 2：單手極速訓練紀錄 ==================== -->
+    <section id="view-workout" class="view-panel" aria-label="訓練紀錄">
+      <div id="workout-summary-strip" class="workout-summary-strip hidden">
+        <div class="stat-tile">
+          <div id="wk-stat-sets" class="stat-tile-val tabular">0 / 0</div>
+          <div class="stat-tile-label">已完成組數</div>
+        </div>
+        <div class="stat-tile">
+          <div id="wk-stat-volume" class="stat-tile-val tabular">0 kg</div>
+          <div class="stat-tile-label">總訓練容量</div>
+        </div>
+        <div class="stat-tile">
+          <div id="wk-stat-prs" class="stat-tile-val tabular">0</div>
+          <div class="stat-tile-label">今日 PR</div>
+        </div>
+      </div>
+
+      <div id="workout-list"></div>
+
+      <div id="workout-bottom-controls" class="workout-bottom-actions">
+        <button id="open-picker-btn" class="btn btn-secondary" type="button">＋ 加入動作</button>
+        <button id="finish-workout-btn" class="btn btn-primary" type="button">✓ 完成訓練</button>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 3：歷史紀錄與 PR ==================== -->
+    <section id="view-history" class="view-panel" aria-label="訓練歷史紀錄">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="section-title">歷史訓練紀錄</h2>
+            <p id="history-summary-sub" class="section-subtitle">所有紀錄純離線儲存於本機</p>
+          </div>
+        </div>
+        <div id="history-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 4：工具（槓片計算機・防鎖屏・備份） ==================== -->
+    <section id="view-tools" class="view-panel" aria-label="訓練工具與備份">
+      <!-- 20kg 槓片配重計算機 -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="section-title">20kg 槓片配重計算機</h2>
+            <p class="section-subtitle">單邊槓片組合即時可視化</p>
+          </div>
+          <select id="bar-weight-select" class="select-input" style="width: auto; min-width: 96px;" aria-label="槓鈴桿重量">
+            <option value="20" selected>20 kg 桿</option>
+            <option value="15">15 kg 桿</option>
+            <option value="10">10 kg 桿</option>
+          </select>
+        </div>
+
+        <div class="stepper-controls" style="margin-bottom: 8px;">
+          <button id="plate-minus-btn" class="stepper-big-btn" type="button">−</button>
+          <div style="text-align: center;">
+            <div id="plate-target-val" class="tabular" style="font-size: 32px; font-weight: 800; line-height: 1.1;">100 kg</div>
+            <div id="plate-actual-note" class="section-subtitle">單邊 40 kg</div>
+          </div>
+          <button id="plate-plus-btn" class="stepper-big-btn" type="button">+</button>
+        </div>
+
+        <div class="quick-weight-grid">
+          <button class="preset-chip" type="button" data-plate-delta="-5">-5</button>
+          <button class="preset-chip" type="button" data-plate-delta="-2.5">-2.5</button>
+          <button class="preset-chip" type="button" data-plate-delta="2.5">+2.5</button>
+          <button class="preset-chip" type="button" data-plate-delta="5">+5</button>
+        </div>
+
+        <div class="quick-weight-grid" style="grid-template-columns: repeat(5, 1fr);">
+          <button class="preset-chip" type="button" data-plate-set="40">40</button>
+          <button class="preset-chip" type="button" data-plate-set="60">60</button>
+          <button class="preset-chip" type="button" data-plate-set="80">80</button>
+          <button class="preset-chip" type="button" data-plate-set="100">100</button>
+          <button class="preset-chip" type="button" data-plate-set="120">120</button>
+        </div>
+
+        <div id="barbell-visual" class="barbell-visual"></div>
+        <div id="plate-summary-list" class="plate-summary-list"></div>
+      </div>
+
+      <!-- Screen Wake Lock 防鎖屏 -->
+      <div class="card">
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">螢幕常亮（Screen Wake Lock）</div>
+            <div id="wakelock-status-desc" class="toggle-desc">訓練時避免 iPhone 自動鎖屏，切換返回自動重鎖</div>
+          </div>
+          <button id="wakelock-tools-switch" class="ios-switch" type="button" role="switch" aria-checked="false" aria-label="螢幕常亮開關">
+            <span class="ios-switch-track"><span class="ios-switch-thumb"></span></span>
+          </button>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">提示音與螢幕閃光測試</div>
+            <div class="toggle-desc">測試 Web Audio 柔和提示音及靜音模式邊緣閃光</div>
+          </div>
+          <button id="test-alert-btn" class="btn btn-secondary btn-sm" type="button">測試提示</button>
+        </div>
+      </div>
+
+      <!-- 離線備份與還原 -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="section-title">資料備份與還原 (JSON)</h2>
+            <p class="section-subtitle">優先使用 iOS 分享儲存至「檔案」，不支援時自動下載或複製</p>
+          </div>
+        </div>
+        <div style="display: grid; gap: 8px;">
+          <button id="backup-share-btn" class="btn btn-primary btn-block" type="button">📤 分享 / 匯出備份檔 (.json)</button>
+          <button id="backup-copy-btn" class="btn btn-secondary btn-block" type="button">📋 複製 JSON 備份文字</button>
+          <button id="restore-file-btn" class="btn btn-secondary btn-block" type="button">📥 從檔案還原備份</button>
+          <input id="restore-file-input" type="file" accept=".json,application/json" class="hidden">
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 組間休息倒數浮動底欄 -->
+  <aside id="rest-bar" class="rest-bar" aria-label="組間休息倒數">
+    <div class="rest-bar-top">
+      <div id="rest-bar-title" class="rest-bar-title">組間休息</div>
+      <div id="rest-bar-digits" class="rest-bar-digits tabular">02:00</div>
+    </div>
+    <div class="rest-progress-track">
+      <div id="rest-progress-fill" class="rest-progress-fill" style="width: 100%;"></div>
+    </div>
+    <div class="rest-bar-controls">
+      <button id="rest-minus-btn" class="rest-ctrl-btn tabular" type="button">−15s</button>
+      <button id="rest-plus-btn" class="rest-ctrl-btn tabular" type="button">+15s</button>
+      <button id="rest-skip-btn" class="rest-ctrl-btn skip" type="button">跳過</button>
+    </div>
+  </aside>
+
+  <!-- 底部單手主導覽列 -->
+  <nav class="bottom-nav" aria-label="主導覽">
+    <div class="bottom-nav-inner">
+      <button id="nav-planner" class="nav-tab active" type="button" data-view="planner">
+        <span class="nav-icon">⚡</span>
+        <span>課表</span>
+      </button>
+      <button id="nav-workout" class="nav-tab" type="button" data-view="workout">
+        <span class="nav-icon">🏋️</span>
+        <span>訓練</span>
+        <span id="nav-workout-dot" class="nav-dot hidden"></span>
+      </button>
+      <button id="nav-history" class="nav-tab" type="button" data-view="history">
+        <span class="nav-icon">📊</span>
+        <span>紀錄</span>
+      </button>
+      <button id="nav-tools" class="nav-tab" type="button" data-view="tools">
+        <span class="nav-icon">🛠</span>
+        <span>工具</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 零打字分類動作選單（Bottom Sheet 由底彈出） -->
+  <div id="picker-backdrop" class="sheet-backdrop"></div>
+  <section id="exercise-sheet" class="bottom-sheet" aria-label="分類動作選單">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2 class="section-title">選擇動作（支援多選）</h2>
+      <button id="close-picker-btn" class="btn btn-secondary btn-sm" type="button">關閉</button>
+    </div>
+    <div id="picker-cat-scroll" class="cat-scroll"></div>
+    <div id="picker-body" class="sheet-body">
+      <div id="custom-ex-form" class="custom-ex-form hidden">
+        <div class="form-field">
+          <label class="form-label" for="custom-ex-name">動作名稱</label>
+          <input id="custom-ex-name" class="text-input" type="text" placeholder="例如：單臂器械划船">
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label class="form-label" for="custom-ex-muscle">部位</label>
+            <select id="custom-ex-muscle" class="select-input">
+              <option value="胸">胸</option>
+              <option value="背">背</option>
+              <option value="腿">腿</option>
+              <option value="臀">臀</option>
+              <option value="肩">肩</option>
+              <option value="手臂">手臂</option>
+              <option value="核心">核心</option>
+              <option value="有氧">有氧</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="custom-ex-equip">器械</label>
+            <select id="custom-ex-equip" class="select-input">
+              <option value="器械">器械</option>
+              <option value="槓鈴">槓鈴</option>
+              <option value="啞鈴">啞鈴</option>
+              <option value="滑輪">滑輪</option>
+              <option value="史密斯">史密斯</option>
+              <option value="徒手">徒手</option>
+              <option value="有氧機">有氧機</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label class="form-label" for="custom-ex-type">類型</label>
+            <select id="custom-ex-type" class="select-input">
+              <option value="compound">複合動作 (4組・120s)</option>
+              <option value="isolation">孤立動作 (3組・75s)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="custom-ex-mode">紀錄模式</label>
+            <select id="custom-ex-mode" class="select-input">
+              <option value="strength">重訓 (重量×次數)</option>
+              <option value="cardio">有氧 (時間/坡度/速度)</option>
+              <option value="timed">計時 (秒數)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button id="cancel-custom-ex-btn" class="btn btn-secondary btn-sm" type="button">取消</button>
+          <button id="save-custom-ex-btn" class="btn btn-primary btn-sm" type="button">建立並選取</button>
+        </div>
+      </div>
+      <div id="picker-list"></div>
+    </div>
+    <div class="sheet-footer">
+      <button id="toggle-custom-ex-btn" class="btn btn-secondary" type="button">＋ 自訂</button>
+      <button id="confirm-picker-btn" class="btn btn-primary" type="button" disabled>加入已選動作 (0)</button>
+    </div>
+  </section>
+
+  <!-- 完成訓練總結 Modal -->
+  <div id="summary-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h2 class="section-title" style="font-size: 20px; margin-bottom: 6px;">🎉 訓練完成！</h2>
+      <p id="summary-modal-sub" class="section-subtitle" style="margin-bottom: 14px;"></p>
+      <div id="summary-modal-stats" class="workout-summary-strip" style="margin-bottom: 16px;"></div>
+      <div style="display: grid; gap: 8px;">
+        <button id="confirm-save-workout-btn" class="btn btn-primary btn-block" type="button">儲存紀錄並結束</button>
+        <button id="cancel-finish-workout-btn" class="btn btn-secondary btn-block" type="button">繼續訓練</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量提示 Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./exercises.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
