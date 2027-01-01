@@ -2368,9 +2368,14 @@
                 </div>
               </div>
             </div>
-            <button class="btn btn-secondary btn-sm tabular" type="button" data-trigger-rest="${exIdx}" title="開始組間休息">
-              ⏱ ${ex.restSec}s
-            </button>
+            <div class="ex-header-actions">
+              <button class="pose-mini-btn" type="button" data-open-pose="${exIdx}" aria-label="開啟 ${escapeHtml(ex.name)} 本地姿勢分析" title="姿勢分析 (Form Check)">
+                📐
+              </button>
+              <button class="btn btn-secondary btn-sm tabular" type="button" data-trigger-rest="${exIdx}" title="開始組間休息">
+                ⏱ ${ex.restSec}s
+              </button>
+            </div>
           </div>
 
           ${quickBarHtml}
@@ -3815,6 +3820,16 @@
         return;
       }
 
+      const openPoseBtn = e.target.closest('[data-open-pose]');
+      if (openPoseBtn) {
+        const ex = wk.exercises[Number(openPoseBtn.dataset.openPose)];
+        if (ex && window.GymLogPose && typeof window.GymLogPose.open === 'function') {
+          const exMeta = getExerciseById(ex.exerciseId) || ex;
+          window.GymLogPose.open({ exercise: exMeta });
+        }
+        return;
+      }
+
       const triggerRest = e.target.closest('[data-trigger-rest]');
       if (triggerRest) {
         const ex = wk.exercises[Number(triggerRest.dataset.triggerRest)];
@@ -4046,6 +4061,16 @@
         renderPlateCalculator();
       });
     });
+
+    // Offline Pose Analyzer Tools Entry
+    const poseToolsBtn = document.getElementById('open-pose-tools-btn');
+    if (poseToolsBtn) {
+      poseToolsBtn.addEventListener('click', () => {
+        if (window.GymLogPose && typeof window.GymLogPose.open === 'function') {
+          window.GymLogPose.open({ mode: 'squat', exerciseName: '' });
+        }
+      });
+    }
 
     // Backup & Restore
     document.getElementById('backup-share-btn').addEventListener('click', handleBackupShare);

@@ -460,8 +460,21 @@
       </div>
     </section>
 
-    <!-- ==================== 分頁 4：工具（槓片計算機・防鎖屏・備份） ==================== -->
+    <!-- ==================== 分頁 4：工具（姿勢分析・槓片計算機・防鎖屏・備份） ==================== -->
     <section id="view-tools" class="view-panel" aria-label="訓練工具與備份">
+      <!-- 純離線本地姿勢分析入口 -->
+      <div class="card pose-entry-card">
+        <div class="card-header">
+          <div>
+            <h2 class="section-title">📐 本地姿勢分析 (免上網)</h2>
+            <p class="section-subtitle">純離線 MediaPipe 骨架偵測・影片唔上傳・支援深蹲 / 硬舉角度評語</p>
+          </div>
+        </div>
+        <button id="open-pose-tools-btn" class="btn btn-primary btn-block" type="button">
+          📐 開啟姿勢檢測 (Form Check)
+        </button>
+      </div>
+
       <!-- 20kg 槓片配重計算機 -->
       <div class="card">
         <div class="card-header">
@@ -699,11 +712,88 @@
     </div>
   </div>
 
+  <!-- 純離線本地姿勢分析 Bottom Sheet (MediaPipe Pose) -->
+  <div id="pose-backdrop" class="sheet-backdrop pose-backdrop"></div>
+  <section id="pose-sheet" class="bottom-sheet pose-sheet" aria-label="本地姿勢分析">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2 id="pose-sheet-title" class="section-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📐 本地姿勢分析 (免上網)</h2>
+      <button id="pose-close-btn" class="btn btn-secondary btn-sm" type="button">關閉</button>
+    </div>
+
+    <div class="sheet-body">
+      <!-- 三大動作分析模式切換 -->
+      <div id="pose-mode-bar" class="segmented-control" role="tablist">
+        <button id="pose-mode-squat" class="seg-btn active" type="button" data-pose-mode="squat">深蹲 (Squat)</button>
+        <button id="pose-mode-deadlift" class="seg-btn" type="button" data-pose-mode="deadlift">硬舉 / RDL</button>
+        <button id="pose-mode-general" class="seg-btn" type="button" data-pose-mode="general">通用關節角度</button>
+      </div>
+
+      <!-- 拍攝指引 -->
+      <div class="pose-tip-banner">
+        📱 <strong>拍攝建議：</strong>擺放手機喺<strong>正側面 90°</strong> 拍 1–2 下動作（約 5–10 秒），確保全身入鏡。所有分析 100% 於本機完成，影片唔會上傳。
+      </div>
+
+      <!-- 原生拍片 / 揀片按鈕 -->
+      <button id="pose-pick-video-btn" class="btn btn-primary btn-block" type="button">
+        🎬 拍攝影片 / 從相簿揀片分析
+      </button>
+      <input id="pose-video-input" type="file" accept="video/*" class="hidden">
+
+      <!-- 離線引擎狀態與預載驗證列 -->
+      <div class="pose-engine-bar">
+        <span id="pose-engine-status" class="pose-engine-status">本地離線引擎：待命（首次揀片或點右側預載）</span>
+        <button id="pose-selftest-btn" class="btn btn-secondary btn-sm" type="button">🧪 離線自檢</button>
+      </div>
+
+      <!-- iOS Safari 防崩潰隱藏 video 元素 -->
+      <video id="pose-hidden-video" playsinline webkit-playsinline muted preload="auto" class="hidden"></video>
+
+      <!-- 分析進度條 -->
+      <div id="pose-progress-wrap" class="pose-progress-wrap hidden">
+        <div id="pose-progress-text" class="tabular" style="font-size: 13px; font-weight: 700;">分析緊骨架：0%</div>
+        <div class="pose-progress-track">
+          <div id="pose-progress-fill" class="pose-progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- 錯誤訊息框 -->
+      <div id="pose-error-box" class="pose-error-box hidden"></div>
+
+      <!-- 分析結果與互動逐格重溫區 -->
+      <div id="pose-results-section" class="hidden">
+        <!-- 互動逐格重溫播放器 -->
+        <div class="card" style="padding: 12px;">
+          <div class="pose-canvas-wrap">
+            <canvas id="pose-review-canvas" class="pose-review-canvas"></canvas>
+          </div>
+          <div id="pose-frame-meta" class="pose-frame-meta tabular"></div>
+          <input id="pose-scrubber" class="pose-scrubber" type="range" min="0" max="0" value="0" step="1" aria-label="逐格重溫時間軸">
+          <div class="pose-controls-row">
+            <button id="pose-jump-bottom" class="btn btn-secondary btn-sm" type="button">⏮ 最低點</button>
+            <button id="pose-jump-top" class="btn btn-secondary btn-sm" type="button">⏭ 頂點</button>
+            <button id="pose-play-slow" class="btn btn-primary btn-sm" type="button">▶ 慢鏡 0.5x</button>
+          </div>
+        </div>
+
+        <!-- 數據摘要與廣東話評語卡 -->
+        <div class="card" style="padding: 12px;">
+          <h3 class="section-title" style="font-size: 15px; margin-bottom: 10px;">📊 關鍵角度與廣東話建議</h3>
+          <div id="pose-metrics-grid" class="pose-metrics-grid"></div>
+          <div id="pose-feedback-list" class="pose-fb-list"></div>
+          <div id="pose-disclaimer" class="pose-disclaimer hidden"></div>
+          <div id="pose-snapshots-grid" class="pose-snapshots-grid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 輕量提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="./exercise-icons.js"></script>
   <script src="./exercises.js"></script>
   <script src="./app.js"></script>
+  <script type="module" src="./pose-analyzer.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gymlog-oled-v2';
+const CACHE_NAME = 'gymlog-oled-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,15 +6,29 @@ const CORE_ASSETS = [
   './exercise-icons.js',
   './exercises.js',
   './app.js',
+  './pose-analyzer.js',
   './manifest.json',
   './icon-180.png',
-  './icon-512.png'
+  './icon-512.png',
+  './vendor/mediapipe/vision_bundle.mjs',
+  './vendor/mediapipe/wasm/vision_wasm_internal.js'
+];
+
+const VENDOR_BINARY_ASSETS = [
+  './vendor/mediapipe/pose_landmarker_lite.task',
+  './vendor/mediapipe/wasm/vision_wasm_internal.wasm'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then(async (cache) => {
+        await cache.addAll(CORE_ASSETS);
+        // Pre-cache offline MediaPipe binary model & WASM for airplane-mode analysis
+        await Promise.allSettled(
+          VENDOR_BINARY_ASSETS.map((asset) => cache.add(asset))
+        );
+      })
       .then(() => self.skipWaiting())
   );
 });
