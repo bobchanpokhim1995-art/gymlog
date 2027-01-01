@@ -1,8 +1,9 @@
-const CACHE_NAME = 'gymlog-oled-v1';
+const CACHE_NAME = 'gymlog-oled-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './exercise-icons.js',
   './exercises.js',
   './app.js',
   './manifest.json',

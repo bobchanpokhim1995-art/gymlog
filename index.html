@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="GymLog">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="GymLog 純離線 iOS 深色 OLED 單手健身紀錄、一鍵智能課表與三合一運動計時器 PWA">
+  <meta name="description" content="GymLog 純離線 iOS 深色 OLED 單手健身紀錄、四大目標專屬課表引擎、1RM 肌力測試與三合一運動計時器 PWA">
   <title>GymLog 健身紀錄</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
@@ -106,104 +106,311 @@
 
   <!-- 主要內容區 -->
   <main class="app-main">
-    <!-- ==================== 分頁 1：智能課表 Planner ==================== -->
-    <section id="view-planner" class="view-panel active" aria-label="一鍵智能課表">
-      <!-- 恢復度與今日推薦 -->
-      <div id="recommendation-banner" class="recommendation-banner"></div>
+    <!-- ==================== 分頁 1：智能計劃 Planner ==================== -->
+    <section id="view-planner" class="view-panel active" aria-label="智能計劃">
+      <!-- 頂部三個子切換標籤 -->
+      <div id="planner-subtabs" class="planner-subtabs" role="tablist">
+        <button id="subtab-quick" class="planner-subtab-btn active" type="button" data-planner-tab="quick">快速生成</button>
+        <button id="subtab-goals" class="planner-subtab-btn" type="button" data-planner-tab="goals">目標進程</button>
+        <button id="subtab-test" class="planner-subtab-btn" type="button" data-planner-tab="test">肌力測試</button>
+      </div>
 
-      <!-- 課表條件設定 -->
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="section-title">一鍵智能 Gym Planner</h2>
-            <p class="section-subtitle">純本地演算法：先複合（4組・120s）後孤立（3組・60–90s）</p>
+      <!-- ===== 子頁 1：快速生成 ===== -->
+      <div id="planner-panel-quick">
+        <!-- 恢復度與今日推薦 -->
+        <div id="recommendation-banner" class="recommendation-banner"></div>
+
+        <!-- 課表條件設定 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">一鍵智能 Gym Planner</h2>
+              <p class="section-subtitle">純本地演算法：先複合（4組・120s）後孤立（3組・60–90s）</p>
+            </div>
           </div>
-        </div>
 
-        <div id="split-pills" class="pill-grid">
-          <button class="select-pill active" type="button" data-split="push">推日</button>
-          <button class="select-pill" type="button" data-split="pull">拉日</button>
-          <button class="select-pill" type="button" data-split="legs">腿臀日</button>
-          <button class="select-pill" type="button" data-split="upper">上肢</button>
-          <button class="select-pill" type="button" data-split="full">全身</button>
-          <button class="select-pill" type="button" data-split="custom">自選部位</button>
-        </div>
-
-        <!-- 自選 1–2 個部位 -->
-        <div id="custom-muscles-wrap" class="custom-muscles-wrap hidden">
-          <div class="custom-muscles-hint">選擇 1 至 2 個目標部位：</div>
-          <div id="custom-muscles-grid" class="custom-muscles-grid">
-            <button class="select-pill active" type="button" data-cmuscle="胸">胸</button>
-            <button class="select-pill" type="button" data-cmuscle="背">背</button>
-            <button class="select-pill" type="button" data-cmuscle="腿">腿</button>
-            <button class="select-pill" type="button" data-cmuscle="臀">臀</button>
-            <button class="select-pill" type="button" data-cmuscle="肩">肩</button>
-            <button class="select-pill" type="button" data-cmuscle="手臂">手臂</button>
+          <div id="split-pills" class="pill-grid">
+            <button class="select-pill active" type="button" data-split="push">推日</button>
+            <button class="select-pill" type="button" data-split="pull">拉日</button>
+            <button class="select-pill" type="button" data-split="legs">腿臀日</button>
+            <button class="select-pill" type="button" data-split="upper">上肢</button>
+            <button class="select-pill" type="button" data-split="full">全身</button>
+            <button class="select-pill" type="button" data-split="custom">自選部位</button>
           </div>
-        </div>
 
-        <div id="duration-pills" class="pill-grid">
-          <button class="select-pill" type="button" data-duration="30">30 分鐘</button>
-          <button class="select-pill active" type="button" data-duration="45">45 分鐘</button>
-          <button class="select-pill" type="button" data-duration="60">60 分鐘</button>
-        </div>
-
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-title">核心收尾</div>
-            <div class="toggle-desc">最後加入 1 個核心動作（3 組）</div>
+          <!-- 自選 1–2 個部位 -->
+          <div id="custom-muscles-wrap" class="custom-muscles-wrap hidden">
+            <div class="custom-muscles-hint">選擇 1 至 2 個目標部位：</div>
+            <div id="custom-muscles-grid" class="custom-muscles-grid">
+              <button class="select-pill active" type="button" data-cmuscle="胸">胸</button>
+              <button class="select-pill" type="button" data-cmuscle="背">背</button>
+              <button class="select-pill" type="button" data-cmuscle="腿">腿</button>
+              <button class="select-pill" type="button" data-cmuscle="臀">臀</button>
+              <button class="select-pill" type="button" data-cmuscle="肩">肩</button>
+              <button class="select-pill" type="button" data-cmuscle="手臂">手臂</button>
+            </div>
           </div>
-          <button id="toggle-finisher-core" class="ios-switch" type="button" role="switch" aria-checked="false" aria-label="核心收尾開關">
-            <span class="ios-switch-track"><span class="ios-switch-thumb"></span></span>
+
+          <div id="duration-pills" class="pill-grid">
+            <button class="select-pill" type="button" data-duration="30">30 分鐘</button>
+            <button class="select-pill active" type="button" data-duration="45">45 分鐘</button>
+            <button class="select-pill" type="button" data-duration="60">60 分鐘</button>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">核心收尾</div>
+              <div class="toggle-desc">最後加入 1 個核心動作（3 組）</div>
+            </div>
+            <button id="toggle-finisher-core" class="ios-switch" type="button" role="switch" aria-checked="false" aria-label="核心收尾開關">
+              <span class="ios-switch-track"><span class="ios-switch-thumb"></span></span>
+            </button>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">有氧斜坡步行</div>
+              <div class="toggle-desc">最後加入斜坡跑步機快走（12% 坡度）</div>
+            </div>
+            <button id="toggle-finisher-cardio" class="ios-switch" type="button" role="switch" aria-checked="false" aria-label="有氧斜坡步行開關">
+              <span class="ios-switch-track"><span class="ios-switch-thumb"></span></span>
+            </button>
+          </div>
+
+          <button id="generate-plan-btn" class="btn btn-secondary btn-block" type="button" style="margin-top: 10px;">
+            ✨ 重新生成課表
           </button>
         </div>
 
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-title">有氧斜坡步行</div>
-            <div class="toggle-desc">最後加入斜坡跑步機快走（12% 坡度）</div>
+        <!-- 預覽動作清單 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 id="plan-preview-title" class="section-title">今日課表預覽</h2>
+              <p id="plan-preview-subtitle" class="section-subtitle"></p>
+            </div>
           </div>
-          <button id="toggle-finisher-cardio" class="ios-switch" type="button" role="switch" aria-checked="false" aria-label="有氧斜坡步行開關">
-            <span class="ios-switch-track"><span class="ios-switch-thumb"></span></span>
+
+          <div id="plan-preview-list"></div>
+
+          <div class="planner-cta-row">
+            <button id="start-plan-btn" class="btn btn-primary" type="button">開始今日課表</button>
+            <button id="save-template-btn" class="btn btn-secondary" type="button">存模板</button>
+          </div>
+        </div>
+
+        <!-- 已儲存常用模板 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">常用模板</h2>
+              <p class="section-subtitle">一鍵套用已儲存嘅個人課表</p>
+            </div>
+          </div>
+          <div id="templates-list"></div>
+        </div>
+      </div>
+
+      <!-- ===== 子頁 2：目標進程（四大目標專屬動作匹配＋4週進程） ===== -->
+      <div id="planner-panel-goals" class="hidden">
+        <!-- 四大訓練目標 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">四大訓練目標專屬引擎</h2>
+              <p class="section-subtitle">按目標智能匹配專屬動作庫、組數、強度及休息秒數</p>
+            </div>
+          </div>
+
+          <div id="goal-selector-grid" class="goal-grid">
+            <button id="goal-btn-strength" class="goal-card" type="button" data-goal-pick="strength">
+              <span class="goal-card-title">💪 肌力訓練</span>
+              <span class="goal-card-meta tabular">80–90% 1RM・3–6下・休150–180s</span>
+            </button>
+            <button id="goal-btn-hypertrophy" class="goal-card active" type="button" data-goal-pick="hypertrophy">
+              <span class="goal-card-title">🔥 肌肥大訓練</span>
+              <span class="goal-card-meta tabular">70–80% 1RM・8–12下・休60–90s</span>
+            </button>
+            <button id="goal-btn-endurance" class="goal-card" type="button" data-goal-pick="endurance">
+              <span class="goal-card-title">⚡ 肌耐力訓練</span>
+              <span class="goal-card-meta tabular">50–65% 1RM・15–20下・休30–45s</span>
+            </button>
+            <button id="goal-btn-isometric" class="goal-card" type="button" data-goal-pick="isometric">
+              <span class="goal-card-title">⏱ 等長訓練</span>
+              <span class="goal-card-meta tabular">靜態撐住 30–60s・休45–60s</span>
+            </button>
+          </div>
+
+          <!-- 4 週進程規劃 -->
+          <div class="card-header" style="margin-top: 6px; margin-bottom: 8px;">
+            <div>
+              <h3 class="section-title" style="font-size: 15px;">4 週進程週期</h3>
+              <p id="week-progress-summary" class="section-subtitle"></p>
+            </div>
+            <button id="reset-cycle-btn" class="btn btn-secondary btn-sm" type="button">重設週期</button>
+          </div>
+
+          <div id="week-selector-grid" class="week-grid">
+            <button class="week-pill active" type="button" data-week-pick="1">
+              <span class="week-pill-num">第 1 週</span>
+              <span class="week-pill-tag">適應建立</span>
+            </button>
+            <button class="week-pill" type="button" data-week-pick="2">
+              <span class="week-pill-num">第 2 週</span>
+              <span class="week-pill-tag">加量進階</span>
+            </button>
+            <button class="week-pill" type="button" data-week-pick="3">
+              <span class="week-pill-num">第 3 週</span>
+              <span class="week-pill-tag">強度衝刺</span>
+            </button>
+            <button class="week-pill" type="button" data-week-pick="4">
+              <span class="week-pill-num">第 4 週</span>
+              <span class="week-pill-tag">減量恢復</span>
+            </button>
+          </div>
+
+          <div id="week-callout" class="week-callout"></div>
+        </div>
+
+        <!-- 部位與時間選擇 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">選擇今日部位與時間</h2>
+              <p class="section-subtitle">系統只從符合目前目標嘅專屬動作庫抽動作</p>
+            </div>
+          </div>
+
+          <div id="goal-split-pills" class="pill-grid">
+            <button class="select-pill active" type="button" data-goal-split="push">推日</button>
+            <button class="select-pill" type="button" data-goal-split="pull">拉日</button>
+            <button class="select-pill" type="button" data-goal-split="legs">腿臀日</button>
+            <button class="select-pill" type="button" data-goal-split="upper">上肢</button>
+            <button class="select-pill" type="button" data-goal-split="full">全身</button>
+            <button class="select-pill" type="button" data-goal-split="custom">自選部位</button>
+          </div>
+
+          <div id="goal-custom-muscles-wrap" class="custom-muscles-wrap hidden">
+            <div class="custom-muscles-hint">選擇 1 至 2 個目標部位：</div>
+            <div id="goal-custom-muscles-grid" class="custom-muscles-grid">
+              <button class="select-pill active" type="button" data-gcmuscle="胸">胸</button>
+              <button class="select-pill" type="button" data-gcmuscle="背">背</button>
+              <button class="select-pill" type="button" data-gcmuscle="腿">腿</button>
+              <button class="select-pill" type="button" data-gcmuscle="臀">臀</button>
+              <button class="select-pill" type="button" data-gcmuscle="肩">肩</button>
+              <button class="select-pill" type="button" data-gcmuscle="手臂">手臂</button>
+            </div>
+          </div>
+
+          <div id="goal-duration-pills" class="pill-grid">
+            <button class="select-pill" type="button" data-goal-duration="30">30 分鐘</button>
+            <button class="select-pill active" type="button" data-goal-duration="45">45 分鐘</button>
+            <button class="select-pill" type="button" data-goal-duration="60">60 分鐘</button>
+          </div>
+
+          <button id="regenerate-goal-plan-btn" class="btn btn-secondary btn-block" type="button">
+            ✨ 重新匹配目標動作
           </button>
         </div>
 
-        <button id="generate-plan-btn" class="btn btn-secondary btn-block" type="button" style="margin-top: 10px;">
-          ✨ 重新生成課表
-        </button>
-      </div>
-
-      <!-- 預覽動作清單 -->
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 id="plan-preview-title" class="section-title">今日課表預覽</h2>
-            <p id="plan-preview-subtitle" class="section-subtitle"></p>
+        <!-- 目標專屬預覽清單 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 id="goal-plan-title" class="section-title">目標專屬課表預覽</h2>
+              <p id="goal-plan-subtitle" class="section-subtitle"></p>
+            </div>
           </div>
-        </div>
 
-        <div id="plan-preview-list"></div>
+          <div id="goal-plan-preview-list"></div>
 
-        <div class="planner-cta-row">
-          <button id="start-plan-btn" class="btn btn-primary" type="button">開始今日課表</button>
-          <button id="save-template-btn" class="btn btn-secondary" type="button">存模板</button>
+          <div class="planner-cta-row">
+            <button id="start-goal-plan-btn" class="btn btn-primary" type="button">開始目標課表</button>
+            <button id="save-goal-template-btn" class="btn btn-secondary" type="button">存模板</button>
+          </div>
         </div>
       </div>
 
-      <!-- 已儲存常用模板 -->
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="section-title">常用模板</h2>
-            <p class="section-subtitle">一鍵套用已儲存嘅個人課表</p>
+      <!-- ===== 子頁 3：肌力測試（1RM 估算基準） ===== -->
+      <div id="planner-panel-test" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">1RM 肌力測試計算機</h2>
+              <p class="section-subtitle">輸入安全組重量與次數（建議 5–10 下），自動以 Epley 公式推算 e1RM</p>
+            </div>
           </div>
+
+          <!-- 常見基準動作快捷標籤 -->
+          <div id="benchmark-pills" class="benchmark-pills"></div>
+
+          <!-- 自選動作庫任何動作 -->
+          <div class="form-field">
+            <label class="form-label" for="test-exercise-select">選擇測試動作（含全部動作庫與自訂動作）</label>
+            <select id="test-exercise-select" class="select-input"></select>
+          </div>
+
+          <!-- 選中動作圖示預覽 -->
+          <div id="test-selected-preview" style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"></div>
+
+          <!-- 重量與次數微調幅度 -->
+          <div class="step-size-row">
+            <span class="step-size-label">重量微調</span>
+            <div class="step-size-chips">
+              <button class="step-chip tabular" type="button" data-test-step="2.5">±2.5</button>
+              <button class="step-chip tabular active" type="button" data-test-step="5">±5</button>
+              <button class="step-chip tabular" type="button" data-test-step="10">±10</button>
+            </div>
+          </div>
+
+          <div class="stepper-grid">
+            <div class="stepper-box">
+              <div class="stepper-box-label">測試重量 (kg)</div>
+              <div class="stepper-controls">
+                <button id="test-weight-minus" class="stepper-big-btn" type="button">−</button>
+                <div id="test-weight-val" class="stepper-big-val tabular">60</div>
+                <button id="test-weight-plus" class="stepper-big-btn" type="button">+</button>
+              </div>
+            </div>
+            <div class="stepper-box">
+              <div class="stepper-box-label">安全次數 (建議 5–10)</div>
+              <div class="stepper-controls">
+                <button id="test-reps-minus" class="stepper-big-btn" type="button">−</button>
+                <div id="test-reps-val" class="stepper-big-val tabular">6</div>
+                <button id="test-reps-plus" class="stepper-big-btn" type="button">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="e1rm-hero">
+            <div class="e1rm-hero-label">估算最大肌力 (e1RM)</div>
+            <div id="test-e1rm-val" class="e1rm-hero-val tabular">72.0 kg</div>
+            <div id="test-e1rm-meta" class="e1rm-hero-formula tabular">Epley 公式：60 × (1 + 6 / 30)</div>
+          </div>
+
+          <button id="save-e1rm-btn" class="btn btn-primary btn-block" type="button">
+            💾 儲存此動作 1RM 基準
+          </button>
+
+          <!-- 三大重訓目標對應建議重量表 -->
+          <div id="test-zone-table" class="zone-table"></div>
         </div>
-        <div id="templates-list"></div>
+
+        <!-- 已儲存基準清單 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="section-title">已儲存 1RM 基準紀錄</h2>
+              <p class="section-subtitle">獨立儲存，目標課表與今日訓練會自動讀取</p>
+            </div>
+          </div>
+          <div id="saved-tests-list"></div>
+        </div>
       </div>
     </section>
 
-    <!-- ==================== 分頁 2：單手極速訓練紀錄 ==================== -->
-    <section id="view-workout" class="view-panel" aria-label="訓練紀錄">
+    <!-- ==================== 分頁 2：今日訓練紀錄 ==================== -->
+    <section id="view-workout" class="view-panel" aria-label="今日訓練紀錄">
       <div id="workout-summary-strip" class="workout-summary-strip hidden">
         <div class="stat-tile">
           <div id="wk-stat-sets" class="stat-tile-val tabular">0 / 0</div>
@@ -216,6 +423,19 @@
         <div class="stat-tile">
           <div id="wk-stat-prs" class="stat-tile-val tabular">0</div>
           <div class="stat-tile-label">今日 PR</div>
+        </div>
+      </div>
+
+      <!-- 今日訓練頂部：即時目標一鍵切換藥丸列 -->
+      <div id="workout-goal-bar" class="workout-goal-bar hidden">
+        <div class="workout-goal-bar-top">
+          <span style="font-size: 13px; font-weight: 700;">⚡ 全場目標即時切換（一撳重算未完成組）</span>
+          <span id="wk-goal-week-badge" class="badge hidden"></span>
+        </div>
+        <div class="goal-pill-row">
+          <button id="wk-goal-strength" class="goal-pill-btn" type="button" data-wk-goal="strength">💪 肌力</button>
+          <button id="wk-goal-hypertrophy" class="goal-pill-btn" type="button" data-wk-goal="hypertrophy">🔥 肌肥大</button>
+          <button id="wk-goal-endurance" class="goal-pill-btn" type="button" data-wk-goal="endurance">⚡ 肌耐力</button>
         </div>
       </div>
 
@@ -322,8 +542,8 @@
     </section>
   </main>
 
-  <!-- 組間休息倒數浮動底欄 -->
-  <aside id="rest-bar" class="rest-bar" aria-label="組間休息倒數">
+  <!-- 組間休息 / 等長撐住倒數浮動底欄 -->
+  <aside id="rest-bar" class="rest-bar" aria-label="組間休息與撐住倒數">
     <div class="rest-bar-top">
       <div id="rest-bar-title" class="rest-bar-title">組間休息</div>
       <div id="rest-bar-digits" class="rest-bar-digits tabular">02:00</div>
@@ -338,16 +558,25 @@
     </div>
   </aside>
 
+  <!-- 3 秒復原 (Undo) 提示列 -->
+  <aside id="undo-bar" class="undo-bar" role="status" aria-live="polite">
+    <div class="undo-bar-row">
+      <span id="undo-bar-msg" class="undo-bar-msg"></span>
+      <button id="undo-action-btn" class="undo-action-btn" type="button">復原 (Undo)</button>
+    </div>
+    <div id="undo-progress" class="undo-progress"></div>
+  </aside>
+
   <!-- 底部單手主導覽列 -->
   <nav class="bottom-nav" aria-label="主導覽">
     <div class="bottom-nav-inner">
       <button id="nav-planner" class="nav-tab active" type="button" data-view="planner">
         <span class="nav-icon">⚡</span>
-        <span>課表</span>
+        <span>智能計劃</span>
       </button>
       <button id="nav-workout" class="nav-tab" type="button" data-view="workout">
         <span class="nav-icon">🏋️</span>
-        <span>訓練</span>
+        <span>今日訓練</span>
         <span id="nav-workout-dot" class="nav-dot hidden"></span>
       </button>
       <button id="nav-history" class="nav-tab" type="button" data-view="history">
@@ -409,6 +638,7 @@
             <select id="custom-ex-type" class="select-input">
               <option value="compound">複合動作 (4組・120s)</option>
               <option value="isolation">孤立動作 (3組・75s)</option>
+              <option value="isometric">等長靜態 (計時撐住)</option>
             </select>
           </div>
           <div class="form-field">
@@ -433,6 +663,29 @@
     </div>
   </section>
 
+  <!-- 動作預覽卡 Modal（放大 SVG 姿勢圖解＋適合目標＋廣東話要點） -->
+  <div id="exercise-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="動作姿勢圖解">
+    <div class="modal-card">
+      <div id="ex-modal-svg-wrap" class="ex-modal-svg-wrap"></div>
+      <div class="ex-modal-legend">
+        <span><i class="legend-dot" style="background: #FF9F0A;"></i>目標肌群</span>
+        <span><i class="legend-dot" style="background: #30D158;"></i>發力方向 / 計時</span>
+      </div>
+      <h2 id="ex-modal-title" class="section-title" style="font-size: 19px; text-align: center;"></h2>
+      <div id="ex-modal-en" class="section-subtitle" style="text-align: center; margin-bottom: 10px;"></div>
+      <div id="ex-modal-badges" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;"></div>
+      <div class="ex-cue-box">
+        <div class="ex-cue-title">💡 廣東話姿勢要點</div>
+        <div id="ex-modal-cue" class="ex-cue-text"></div>
+      </div>
+      <div id="ex-modal-e1rm-row" class="section-subtitle" style="text-align:center;margin-bottom:12px;"></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <button id="ex-modal-test-btn" class="btn btn-secondary" type="button">📊 去測 1RM</button>
+        <button id="ex-modal-close-btn" class="btn btn-primary" type="button">明白，關閉</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 完成訓練總結 Modal -->
   <div id="summary-modal" class="modal-overlay hidden">
     <div class="modal-card">
@@ -449,6 +702,7 @@
   <!-- 輕量提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="./exercise-icons.js"></script>
   <script src="./exercises.js"></script>
   <script src="./app.js"></script>
 </body>
